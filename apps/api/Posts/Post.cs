@@ -28,6 +28,7 @@ public sealed class Post
     /// <summary>Contadores desnormalizados (ordenação "Populares" sem COUNT por linha).</summary>
     public int LikesCount { get; set; }
     public int CommentsCount { get; set; }
+    public int SharesCount { get; set; }
 
     public List<Tag> Tags { get; init; } = [];
 }

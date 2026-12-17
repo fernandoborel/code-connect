@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
+import { useId, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import { Button } from '../../atoms/Button'
 import { Icon } from '../../atoms/Icon'
 import { PostThumbnail } from '../../atoms/PostThumbnail'
 import { Tag } from '../../atoms/Tag'
 import { FormField } from '../../molecules/FormField'
+import { ImagePicker } from '../../molecules/ImagePicker'
 import { TextareaField } from '../../molecules/TextareaField'
 
 export interface PostFormValues {
@@ -29,8 +30,7 @@ export interface PostFormProps {
 }
 
 export const MAX_TAGS = 5
-export const MAX_IMAGE_BYTES = 2 * 1024 * 1024
-const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+export { MAX_IMAGE_BYTES } from '../../molecules/ImagePicker'
 
 function validate({ title, description, tags }: PostFormValues): PostFormErrors {
   const errors: PostFormErrors = {}
@@ -44,8 +44,6 @@ function validate({ title, description, tags }: PostFormValues): PostFormErrors 
 export function PostForm({ onSubmit, onDiscard, submitting = false, serverError, fieldErrors }: PostFormProps) {
   const titleId = useId()
   const tagsHintId = useId()
-  const fileInput = useRef<HTMLInputElement>(null)
-  const previewRef = useRef<string | null>(null)
   const [values, setValues] = useState<PostFormValues>({
     title: '',
     description: '',
@@ -53,36 +51,8 @@ export function PostForm({ onSubmit, onDiscard, submitting = false, serverError,
     tags: [],
     thumbnail: null,
   })
-  const [preview, setPreview] = useState<string | null>(null)
   const [tagInput, setTagInput] = useState('')
   const [errors, setErrors] = useState<PostFormErrors>({})
-
-  // Libera a URL da pré-visualização ao sair da tela.
-  useEffect(
-    () => () => {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current)
-    },
-    [],
-  )
-
-  function setImage(file: File | null) {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current)
-    previewRef.current = file ? URL.createObjectURL(file) : null
-    setPreview(previewRef.current)
-    setValues((v) => ({ ...v, thumbnail: file }))
-  }
-
-  function handleFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null
-    event.target.value = ''
-    if (!file) return
-    if (!IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) {
-      setErrors((e) => ({ ...e, thumbnail: 'Escolha uma imagem PNG, JPEG ou WebP de até 2 MB.' }))
-      return
-    }
-    setErrors((e) => ({ ...e, thumbnail: undefined }))
-    setImage(file)
-  }
 
   function addTag(raw: string) {
     const tag = raw.trim().replace(/,+$/, '').trim()
@@ -131,51 +101,20 @@ export function PostForm({ onSubmit, onDiscard, submitting = false, serverError,
       aria-busy={submitting}
       className="flex flex-col gap-6 rounded-lg bg-card p-4 md:p-8 lg:flex-row"
     >
-      <div className="flex flex-col gap-4 lg:w-[486px] lg:shrink-0">
-        <PostThumbnail
-          src={preview}
-          alt={values.thumbnail ? `Pré-visualização de ${values.thumbnail.name}` : 'Imagem do projeto'}
-          size="details"
-          rounded="all"
-        />
-        <div className="flex flex-col gap-2">
-          <input
-            ref={fileInput}
-            type="file"
-            accept={IMAGE_TYPES.join(',')}
-            onChange={handleFile}
-            tabIndex={-1}
-            aria-hidden="true"
-            className="sr-only"
+      <ImagePicker
+        className="lg:w-[486px] lg:shrink-0"
+        value={values.thumbnail}
+        onChange={(thumbnail) => setValues((v) => ({ ...v, thumbnail }))}
+        error={fieldErrors?.thumbnail}
+        renderPreview={(preview) => (
+          <PostThumbnail
+            src={preview}
+            alt={values.thumbnail ? `Pré-visualização de ${values.thumbnail.name}` : 'Imagem do projeto'}
+            size="details"
+            rounded="all"
           />
-          <Button
-            variant="ghost"
-            onClick={() => fileInput.current?.click()}
-            icon={<Icon name="upload" size={20} />}
-            aria-describedby={error('thumbnail') ? `${titleId}-thumbnail-error` : undefined}
-          >
-            {values.thumbnail ? 'Trocar imagem' : 'Carregar imagem'}
-          </Button>
-          {values.thumbnail && (
-            <p className="flex items-center gap-2 text-base/normal text-input">
-              <span className="min-w-0 truncate">{values.thumbnail.name}</span>
-              <button
-                type="button"
-                onClick={() => setImage(null)}
-                aria-label={`Remover imagem ${values.thumbnail.name}`}
-                className="flex cursor-pointer rounded p-1 transition hover:text-offwhite focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </p>
-          )}
-          {error('thumbnail') && (
-            <p id={`${titleId}-thumbnail-error`} role="alert" className="text-sm text-danger">
-              {error('thumbnail')}
-            </p>
-          )}
-        </div>
-      </div>
+        )}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col gap-10">
         <h1 id={titleId} className="text-2xl/normal font-semibold text-offwhite">

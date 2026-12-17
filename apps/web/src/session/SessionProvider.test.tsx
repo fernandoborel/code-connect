@@ -11,7 +11,15 @@ vi.mock('../api', async (importOriginal) => ({
   getCurrentUser: vi.fn(),
 }))
 
-const ana = { id: '1', name: 'Ana', email: 'ana@email.com', createdAt: '2026-01-01T00:00:00Z' }
+const ana = {
+  id: '1',
+  name: 'Ana',
+  email: 'ana@email.com',
+  handle: 'ana',
+  bio: null,
+  avatarUrl: null,
+  createdAt: '2026-01-01T00:00:00Z',
+}
 
 function Probe() {
   const { authenticated, user, logout, refresh } = useSession()
@@ -79,6 +87,16 @@ describe('SessionProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'atualizar' }))
     expect(screen.getByText('logado')).toBeInTheDocument()
     expect(await screen.findByText('Ana')).toBeInTheDocument()
+  })
+
+  it('refresh reloads the user with the same token (ex.: after editing the profile)', async () => {
+    setToken('jwt', false)
+    vi.mocked(getCurrentUser).mockResolvedValueOnce(ana).mockResolvedValueOnce({ ...ana, name: 'Ana Souza' })
+    render(<SessionProvider><Probe /></SessionProvider>)
+    await screen.findByText('Ana')
+    await userEvent.click(screen.getByRole('button', { name: 'atualizar' }))
+    expect(await screen.findByText('Ana Souza')).toBeInTheDocument()
+    expect(getCurrentUser).toHaveBeenCalledTimes(2)
   })
 })
 

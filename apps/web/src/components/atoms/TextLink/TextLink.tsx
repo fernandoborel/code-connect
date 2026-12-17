@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router'
 
-export type TextLinkVariant = 'underline' | 'primary' | 'button'
+export type TextLinkVariant = 'underline' | 'primary' | 'button' | 'button-ghost'
 
 export interface TextLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   variant?: TextLinkVariant
@@ -16,6 +16,9 @@ const variants: Record<TextLinkVariant, string> = {
   /** Link com cara de botão contornado (ex.: "Publicar" do menu). */
   button:
     'justify-center rounded-lg border border-primary px-4 py-3 text-lg/normal text-primary hover:bg-primary/10 lg:text-xl/normal',
+  /** Link com cara de botão neutro, como o `Button variant="ghost"` (ex.: "Editar perfil"). */
+  'button-ghost':
+    'justify-center rounded-lg border border-input px-4 py-3 text-lg/normal font-semibold text-input hover:bg-input/10',
 }
 
 export function TextLink({

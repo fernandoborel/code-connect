@@ -21,7 +21,36 @@ export interface UserResponse {
   id: string
   name: string
   email: string
+  /** Apelido público e único, sem o `@`. */
+  handle: string
+  bio: string | null
+  /** `null` quando o usuário não tem foto (o front mostra as iniciais). */
+  avatarUrl: string | null
   createdAt: string
+}
+
+/** Perfil público (`GET /profiles/{handle}`), sem o email. */
+export interface ProfileResponse {
+  id: string
+  name: string
+  handle: string
+  bio: string | null
+  avatarUrl: string | null
+  postsCount: number
+  /** Pessoas distintas que curtiram ou comentaram os posts do usuário. */
+  connectionsCount: number
+  createdAt: string
+}
+
+export interface UpdateProfileRequest {
+  name: string
+  /** Com ou sem `@`; a API salva em minúsculas. */
+  handle: string
+  bio?: string | null
+}
+
+export interface AvatarResponse {
+  avatarUrl: string
 }
 
 export interface PagedResponse<T> {
@@ -34,8 +63,9 @@ export interface PagedResponse<T> {
 export interface AuthorResponse {
   id: string
   name: string
-  /** Apelido de exibição, sem o `@`. */
+  /** Apelido público, sem o `@`. */
   handle: string
+  avatarUrl: string | null
 }
 
 export interface PostSummaryResponse {
@@ -48,7 +78,9 @@ export interface PostSummaryResponse {
   author: AuthorResponse
   likesCount: number
   commentsCount: number
+  sharesCount: number
   likedByMe: boolean
+  sharedByMe: boolean
   createdAt: string
 }
 
@@ -63,6 +95,10 @@ export interface PostListParams {
   q?: string
   tags?: string[]
   sort?: PostSort
+  /** Abas do perfil: posts do autor, curtidos ou compartilhados pelo usuário (ids). */
+  authorId?: string
+  likedBy?: string
+  sharedBy?: string
   page?: number
   pageSize?: number
 }

@@ -32,7 +32,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [token, user?.token])
 
-  const refresh = useCallback(() => setTokenState(getToken()), [])
+  // Relê o token e descarta o usuário em cache, para buscar `/users/me` de novo (ex.: depois de editar o perfil).
+  const refresh = useCallback(() => {
+    setTokenState(getToken())
+    setUser(null)
+  }, [])
   const logout = useCallback(() => {
     clearToken()
     setTokenState(null)

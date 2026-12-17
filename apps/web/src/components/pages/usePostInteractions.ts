@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { likePost, toApiError, unlikePost } from '../../api'
+import { likePost, sharePost, toApiError, unlikePost } from '../../api'
 import { useSession } from '../../session'
 
 interface LikeablePost {
@@ -10,14 +10,24 @@ interface LikeablePost {
   likesCount: number
 }
 
-/** Mudança parcial em um post da tela (curtida otimista e rollback). */
-export type PostPatch = (postId: string, changes: Pick<LikeablePost, 'likedByMe' | 'likesCount'>) => void
+interface ShareablePost {
+  id: string
+  title: string
+  sharedByMe?: boolean
+  sharesCount?: number
+}
+
+type PostCounters = Pick<LikeablePost, 'likedByMe' | 'likesCount'> & Required<Pick<ShareablePost, 'sharedByMe' | 'sharesCount'>>
+
+/** Mudança parcial em um post da tela (curtida/compartilhamento otimistas e rollback). */
+export type PostPatch = (postId: string, changes: Partial<PostCounters>) => void
 
 const NOTICE_MS = 3000
 
 /**
- * Curtir (otimista, com rollback) e compartilhar, comuns ao feed e aos detalhes.
+ * Curtir (otimista, com rollback) e compartilhar, comuns ao feed, aos detalhes e ao perfil.
  * Um 401 ao curtir encerra a sessão local e leva ao login, voltando a esta página depois.
+ * Com sessão, um compartilhamento concluído é registrado na API (aba "Compartilhados" do perfil).
  */
 export function usePostInteractions(patch: PostPatch) {
   const session = useSession()
@@ -55,24 +65,51 @@ export function usePostInteractions(patch: PostPatch) {
     [patch, session, navigate, location.pathname, location.search],
   )
 
-  const share = useCallback(async (post: Pick<LikeablePost, 'id' | 'title'>) => {
-    const url = `${window.location.origin}/posts/${post.id}`
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: post.title, url })
-        return
-      } catch (error) {
-        // A pessoa fechou o menu de compartilhar: nada a fazer.
-        if (error instanceof DOMException && error.name === 'AbortError') return
+  /** Registra o compartilhamento concluído (só com sessão; o contador sobe na hora e volta se falhar). */
+  const registerShare = useCallback(
+    async (post: ShareablePost) => {
+      if (!session.authenticated) return
+      const firstShare = post.sharedByMe === false
+      if (firstShare) {
+        patch(post.id, { sharedByMe: true, sharesCount: (post.sharesCount ?? 0) + 1 })
       }
-    }
-    try {
-      await navigator.clipboard.writeText(url)
+      try {
+        await sharePost(post.id)
+      } catch (error) {
+        if (firstShare) {
+          patch(post.id, { sharedByMe: false, sharesCount: post.sharesCount ?? 0 })
+        }
+        // O link já foi compartilhado; só a contagem não foi registrada.
+        if (toApiError(error).status === 401) session.refresh()
+      }
+    },
+    [patch, session],
+  )
+
+  const share = useCallback(
+    async (post: ShareablePost) => {
+      const url = `${window.location.origin}/posts/${post.id}`
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: post.title, url })
+          await registerShare(post)
+          return
+        } catch (error) {
+          // A pessoa fechou o menu de compartilhar: nada a fazer.
+          if (error instanceof DOMException && error.name === 'AbortError') return
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url)
+      } catch {
+        setNotice(`Copie o link: ${url}`)
+        return
+      }
       setNotice('Link copiado!')
-    } catch {
-      setNotice(`Copie o link: ${url}`)
-    }
-  }, [])
+      await registerShare(post)
+    },
+    [registerShare],
+  )
 
   return { toggleLike, share, notice }
 }

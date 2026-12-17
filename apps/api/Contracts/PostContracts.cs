@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using Api.Posts;
-using Api.Users;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Contracts;
@@ -10,11 +9,10 @@ namespace Api.Contracts;
 public sealed record AuthorResponse(
     Guid Id,
     string Name,
-    [property: Description("Apelido de exibição derivado do nome (sem o @).")]
-    string Handle)
-{
-    public static AuthorResponse From(Guid id, string name) => new(id, name, UserHandle.From(name));
-}
+    [property: Description("Apelido público, único (sem o @).")]
+    string Handle,
+    [property: Description("URL da foto de perfil; null quando o autor não tem foto.")]
+    string? AvatarUrl);
 
 [Description("Post resumido, como aparece no feed.")]
 public sealed record PostSummaryResponse(
@@ -27,8 +25,11 @@ public sealed record PostSummaryResponse(
     AuthorResponse Author,
     int LikesCount,
     int CommentsCount,
+    int SharesCount,
     [property: Description("Se o usuário autenticado curtiu o post (sempre false para anônimos).")]
     bool LikedByMe,
+    [property: Description("Se o usuário autenticado compartilhou o post (sempre false para anônimos).")]
+    bool SharedByMe,
     DateTimeOffset CreatedAt);
 
 [Description("Post completo, com o código.")]
@@ -42,7 +43,9 @@ public sealed record PostDetailsResponse(
     AuthorResponse Author,
     int LikesCount,
     int CommentsCount,
+    int SharesCount,
     bool LikedByMe,
+    bool SharedByMe,
     DateTimeOffset CreatedAt);
 
 /// <summary>Query string de <c>GET /api/v1/posts</c>.</summary>
@@ -61,6 +64,15 @@ public sealed class PostListQuery
     [Description("Ordenação: -createdAt (recentes, padrão) ou -likes (populares).")]
     [AllowedValues(null, SortRecent, SortPopular)]
     public string? Sort { get; init; }
+
+    [Description("Só os posts publicados por este usuário (aba \"Meus projetos\" do perfil).")]
+    public Guid? AuthorId { get; init; }
+
+    [Description("Só os posts curtidos por este usuário (aba \"Aprovados\" do perfil).")]
+    public Guid? LikedBy { get; init; }
+
+    [Description("Só os posts compartilhados por este usuário (aba \"Compartilhados\" do perfil).")]
+    public Guid? SharedBy { get; init; }
 
     [Range(1, 10_000)]
     public int? Page { get; init; }

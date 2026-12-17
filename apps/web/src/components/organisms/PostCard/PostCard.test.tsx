@@ -78,6 +78,12 @@ describe('PostCard', () => {
     expect(onShare).toHaveBeenCalledOnce()
   })
 
+  it('shows the shares count and the author photo when given', () => {
+    renderCard({ post: { ...post, sharesCount: 7, author: { ...post.author, avatarUrl: '/julio.png' } } })
+    expect(screen.getByRole('button', { name: 'Compartilhar: 7' })).toBeInTheDocument()
+    expect(document.querySelector('img[src="/julio.png"]')).toBeInTheDocument()
+  })
+
   it('links the comments counter to the comments of the post', async () => {
     renderCard()
     await userEvent.click(screen.getByRole('link', { name: 'Comentários: 3' }))

@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearToken, likePost, listPosts, listTags, setToken, unlikePost } from '../../../api'
+import { clearToken, likePost, listPosts, listTags, setToken, sharePost, unlikePost } from '../../../api'
 import { httpError } from '../../../api/testAdapter'
 import { makeSummary, page } from '../testData'
 import { FeedPage } from './FeedPage'
@@ -13,6 +13,7 @@ vi.mock('../../../api', async (importOriginal) => ({
   listTags: vi.fn(),
   likePost: vi.fn(),
   unlikePost: vi.fn(),
+  sharePost: vi.fn(),
 }))
 
 function LocationProbe() {
@@ -60,6 +61,7 @@ describe('FeedPage', () => {
     vi.mocked(listPosts).mockReset()
     vi.mocked(likePost).mockReset()
     vi.mocked(unlikePost).mockReset()
+    vi.mocked(sharePost).mockReset()
     clearToken()
   })
 
@@ -203,7 +205,7 @@ describe('FeedPage', () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     renderFeed()
-    const [first] = await screen.findAllByRole('button', { name: 'Compartilhar' })
+    const [first] = await screen.findAllByRole('button', { name: /^Compartilhar/ })
     await userEvent.click(first)
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/posts/p1`)
     expect(await screen.findByRole('status')).toHaveTextContent('Link copiado!')
@@ -215,7 +217,7 @@ describe('FeedPage', () => {
     const writeText = vi.fn().mockRejectedValue(new Error('denied'))
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     renderFeed()
-    const [first] = await screen.findAllByRole('button', { name: 'Compartilhar' })
+    const [first] = await screen.findAllByRole('button', { name: /^Compartilhar/ })
     await userEvent.click(first)
     expect(share).toHaveBeenCalledWith({ title: 'Post com imagem', url: `${window.location.origin}/posts/p1` })
     expect(writeText).not.toHaveBeenCalled()
@@ -228,5 +230,41 @@ describe('FeedPage', () => {
     act(() => vi.advanceTimersByTime(3000))
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+  })
+
+  it('registers the share when logged in, with an optimistic counter and rollback', async () => {
+    setToken('jwt', false)
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    vi.mocked(listPosts).mockResolvedValue(page([makeSummary({ id: 'p1', sharesCount: 3 })]))
+    vi.mocked(sharePost).mockResolvedValueOnce(undefined)
+    renderFeed()
+    await userEvent.click(await screen.findByRole('button', { name: 'Compartilhar: 3' }))
+    expect(sharePost).toHaveBeenCalledWith('p1')
+    expect(await screen.findByRole('button', { name: 'Compartilhar: 4' })).toBeInTheDocument()
+
+    // Já compartilhado: chama de novo (idempotente), sem somar.
+    vi.mocked(sharePost).mockRejectedValueOnce(httpError(500))
+    await userEvent.click(screen.getByRole('button', { name: 'Compartilhar: 4' }))
+    expect(sharePost).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: 'Compartilhar: 4' })).toBeInTheDocument()
+  })
+
+  it('rolls back the share counter when the API fails', async () => {
+    setToken('jwt', false)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true })
+    vi.mocked(listPosts).mockResolvedValue(page([makeSummary({ id: 'p1', sharesCount: 1 })]))
+    vi.mocked(sharePost).mockRejectedValueOnce(httpError(500))
+    renderFeed()
+    await userEvent.click(await screen.findByRole('button', { name: 'Compartilhar: 1' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Compartilhar: 1' })).toBeInTheDocument())
+  })
+
+  it('does not register shares without a session', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true })
+    renderFeed()
+    const [first] = await screen.findAllByRole('button', { name: /Compartilhar/ })
+    await userEvent.click(first)
+    expect(sharePost).not.toHaveBeenCalled()
   })
 })

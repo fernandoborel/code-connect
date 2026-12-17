@@ -199,4 +199,80 @@ Content-Type: application/json
 GET {{Api_HostAddress}}/api/v1/tags?sort=-postCount&pageSize=10
 Accept: application/json
 
+### Compartilhar (204 No Content, idempotente) — conta em sharesCount e aparece na aba "Compartilhados"
+PUT {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}/shares/me
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+
+### Remover compartilhamento (204 No Content, idempotente)
+DELETE {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}/shares/me
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+
+### ---------------------------------------------------------------------------
+### Perfil. Rode o "Login do seed" antes das rotas autenticadas.
+### ---------------------------------------------------------------------------
+
+### Perfil público pelo @handle (200 OK)
+# @name profile
+GET {{Api_HostAddress}}/api/v1/profiles/julio
+Accept: application/json
+
+### Perfil inexistente (404 Not Found)
+GET {{Api_HostAddress}}/api/v1/profiles/ninguem-aqui
+
+### Aba "Meus projetos": posts do autor (200 OK)
+GET {{Api_HostAddress}}/api/v1/posts?authorId={{profile.response.body.$.id}}&pageSize=6
+
+### Aba "Aprovados": posts curtidos pelo usuário (200 OK)
+GET {{Api_HostAddress}}/api/v1/posts?likedBy={{profile.response.body.$.id}}&pageSize=6
+
+### Aba "Compartilhados": posts compartilhados pelo usuário (200 OK)
+GET {{Api_HostAddress}}/api/v1/posts?sharedBy={{profile.response.body.$.id}}&pageSize=6
+
+### Editar o perfil (200 OK com o perfil atualizado)
+PUT {{Api_HostAddress}}/api/v1/users/me/profile
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Julio",
+  "handle": "julio",
+  "bio": "Dev front-end apaixonado por interfaces acessíveis."
+}
+
+### Editar com @handle de outra pessoa (409 Conflict)
+PUT {{Api_HostAddress}}/api/v1/users/me/profile
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Julio",
+  "handle": "marcia"
+}
+
+### Editar com @handle reservado ou inválido (400 Bad Request)
+PUT {{Api_HostAddress}}/api/v1/users/me/profile
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Julio",
+  "handle": "editar"
+}
+
+### Trocar a foto de perfil (200 OK) — multipart/form-data
+PUT {{Api_HostAddress}}/api/v1/users/me/avatar
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+Content-Type: multipart/form-data; boundary=CodeConnectBoundary
+
+--CodeConnectBoundary
+Content-Disposition: form-data; name="avatar"; filename="avatar-julio.png"
+Content-Type: image/png
+
+< ./wwwroot/media/seed/avatar-julio.png
+--CodeConnectBoundary--
+
+### Remover a foto de perfil (204 No Content)
+DELETE {{Api_HostAddress}}/api/v1/users/me/avatar
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+
 ###

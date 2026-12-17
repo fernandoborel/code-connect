@@ -37,6 +37,19 @@ describe('TextLink', () => {
     expect(link).toHaveClass('border-primary', 'rounded-lg')
   })
 
+  it('renders the button-ghost variant with neutral border and text', () => {
+    render(
+      <MemoryRouter>
+        <TextLink to="/perfil/editar" variant="button-ghost">
+          Editar perfil
+        </TextLink>
+      </MemoryRouter>,
+    )
+    const link = screen.getByRole('link', { name: 'Editar perfil' })
+    expect(link).toHaveAttribute('href', '/perfil/editar')
+    expect(link).toHaveClass('border-input', 'text-input', 'rounded-lg')
+  })
+
   it('navigates client-side when "to" is given', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>

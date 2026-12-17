@@ -14,6 +14,9 @@ export async function listPosts(params: PostListParams = {}): Promise<PagedRespo
       q: params.q?.trim() || undefined,
       tags: params.tags?.length ? params.tags : undefined,
       sort: params.sort,
+      authorId: params.authorId,
+      likedBy: params.likedBy,
+      sharedBy: params.sharedBy,
       page: params.page,
       pageSize: params.pageSize,
     },
@@ -53,4 +56,9 @@ export async function likePost(postId: string): Promise<void> {
 /** `DELETE /posts/{id}/likes/me` — remove a curtida (idempotente); requer token. */
 export async function unlikePost(postId: string): Promise<void> {
   await api.delete(`/posts/${encodeURIComponent(postId)}/likes/me`)
+}
+
+/** `PUT /posts/{id}/shares/me` — registra o compartilhamento (idempotente); requer token. */
+export async function sharePost(postId: string): Promise<void> {
+  await api.put(`/posts/${encodeURIComponent(postId)}/shares/me`)
 }

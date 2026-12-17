@@ -2,10 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { login } from './auth'
 import { api } from './client'
 import { createComment, listComments } from './comments'
-import { createPost, getPost, likePost, listPosts, unlikePost } from './posts'
+import { createPost, getPost, likePost, listPosts, sharePost, unlikePost } from './posts'
+import { getProfile } from './profiles'
 import { listTags } from './tags'
 import { mockApi } from './testAdapter'
-import { getCurrentUser, registerUser } from './users'
+import { getCurrentUser, registerUser, removeAvatar, updateProfile, uploadAvatar } from './users'
 
 describe('api endpoints', () => {
   let restore = () => {}
@@ -135,5 +136,53 @@ describe('api endpoints', () => {
     restore = mock.restore
     await listTags({ pageSize: 8 })
     expect(api.getUri(mock.requests[0])).toBe('/api/v1/tags?pageSize=8')
+  })
+
+  it('listPosts sends the profile tab filters', async () => {
+    const mock = mockApi(() => ({ status: 200, data: { items: [], page: 1, pageSize: 12, totalCount: 0 } }))
+    restore = mock.restore
+    await listPosts({ authorId: 'u1' })
+    await listPosts({ likedBy: 'u1' })
+    await listPosts({ sharedBy: 'u1' })
+    expect(mock.requests.map((r) => api.getUri(r))).toEqual([
+      '/api/v1/posts?authorId=u1',
+      '/api/v1/posts?likedBy=u1',
+      '/api/v1/posts?sharedBy=u1',
+    ])
+  })
+
+  it('sharePost uses PUT on /shares/me', async () => {
+    const mock = mockApi(() => ({ status: 204 }))
+    restore = mock.restore
+    await sharePost('p1')
+    expect(mock.requests[0]).toMatchObject({ method: 'put', url: '/posts/p1/shares/me' })
+  })
+
+  it('getProfile reads /profiles/{handle}', async () => {
+    const mock = mockApi(() => ({ status: 200, data: { handle: 'julio' } }))
+    restore = mock.restore
+    await expect(getProfile('julio')).resolves.toEqual({ handle: 'julio' })
+    expect(mock.requests[0]).toMatchObject({ method: 'get', url: '/profiles/julio' })
+  })
+
+  it('updateProfile puts the profile to /users/me/profile', async () => {
+    const mock = mockApi(() => ({ status: 200, data: { handle: 'julio' } }))
+    restore = mock.restore
+    await updateProfile({ name: 'Julio', handle: 'julio', bio: 'Oi' })
+    expect(mock.requests[0]).toMatchObject({ method: 'put', url: '/users/me/profile' })
+    expect(JSON.parse(mock.requests[0].data)).toEqual({ name: 'Julio', handle: 'julio', bio: 'Oi' })
+  })
+
+  it('uploadAvatar sends multipart and removeAvatar deletes', async () => {
+    const mock = mockApi((config) =>
+      config.method === 'put' ? { status: 200, data: { avatarUrl: '/media/uploads/a.png' } } : { status: 204 },
+    )
+    restore = mock.restore
+    const file = new File(['img'], 'foto.png', { type: 'image/png' })
+    await expect(uploadAvatar(file)).resolves.toEqual({ avatarUrl: '/media/uploads/a.png' })
+    await removeAvatar()
+    expect(mock.requests[0]).toMatchObject({ method: 'put', url: '/users/me/avatar' })
+    expect((mock.requests[0].data as FormData).get('avatar')).toBe(file)
+    expect(mock.requests[1]).toMatchObject({ method: 'delete', url: '/users/me/avatar' })
   })
 })
