@@ -1,0 +1,202 @@
+@Api_HostAddress = http://localhost:5251
+
+### Cadastrar usuário (201 Created)
+POST {{Api_HostAddress}}/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "Ana Silva",
+  "email": "ana@example.com",
+  "password": "segredo123"
+}
+
+### Cadastrar com email repetido (409 Conflict)
+POST {{Api_HostAddress}}/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "Outra Ana",
+  "email": "ana@example.com",
+  "password": "segredo123"
+}
+
+### Cadastrar com dados inválidos (400 Bad Request)
+POST {{Api_HostAddress}}/api/v1/users
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "nao-e-email",
+  "password": "123"
+}
+
+### Login (200 OK com accessToken)
+# @name login
+POST {{Api_HostAddress}}/api/v1/auth/tokens
+Content-Type: application/json
+
+{
+  "email": "ana@example.com",
+  "password": "segredo123"
+}
+
+### Login com senha errada (401 Unauthorized)
+POST {{Api_HostAddress}}/api/v1/auth/tokens
+Content-Type: application/json
+
+{
+  "email": "ana@example.com",
+  "password": "senha-errada"
+}
+
+### Usuário logado (200 OK) — rode o "Login" antes
+GET {{Api_HostAddress}}/api/v1/users/me
+Accept: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Usuário logado sem token (401 Unauthorized)
+GET {{Api_HostAddress}}/api/v1/users/me
+Accept: application/json
+
+### ---------------------------------------------------------------------------
+### Posts (feed público). Em Development o seed cria posts e o usuário
+### julio@codeconnect.dev / segredo123 (rode o "Login do seed" para as rotas autenticadas).
+### ---------------------------------------------------------------------------
+
+### Login do seed (200 OK)
+# @name seedLogin
+POST {{Api_HostAddress}}/api/v1/auth/tokens
+Content-Type: application/json
+
+{
+  "email": "julio@codeconnect.dev",
+  "password": "segredo123"
+}
+
+### Feed: recentes, paginado (200 OK)
+# @name feed
+GET {{Api_HostAddress}}/api/v1/posts?page=1&pageSize=6
+Accept: application/json
+
+### Feed: populares (200 OK)
+GET {{Api_HostAddress}}/api/v1/posts?sort=-likes&pageSize=6
+Accept: application/json
+
+### Feed: busca full-text por prefixo — "reac" encontra "React" (200 OK)
+GET {{Api_HostAddress}}/api/v1/posts?q=reac
+Accept: application/json
+
+### Feed: filtro por tags (todas obrigatórias) (200 OK)
+GET {{Api_HostAddress}}/api/v1/posts?tags=react&tags=acessibilidade
+Accept: application/json
+
+### Feed: parâmetros inválidos (400 Bad Request)
+GET {{Api_HostAddress}}/api/v1/posts?sort=foo&pageSize=500
+Accept: application/json
+
+### Feed autenticado: likedByMe preenchido (200 OK)
+GET {{Api_HostAddress}}/api/v1/posts?pageSize=6
+Accept: application/json
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+
+### Detalhes do post (200 OK) — rode o "Feed" antes
+GET {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}
+Accept: application/json
+
+### Post inexistente (404 Not Found)
+GET {{Api_HostAddress}}/api/v1/posts/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+### Publicar post com imagem (201 Created) — multipart/form-data
+POST {{Api_HostAddress}}/api/v1/posts
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+Content-Type: multipart/form-data; boundary=CodeConnectBoundary
+
+--CodeConnectBoundary
+Content-Disposition: form-data; name="title"
+
+React zero to hero
+--CodeConnectBoundary
+Content-Disposition: form-data; name="description"
+
+Sed ut perspiciatis unde omnis iste natus error sit voluptatem.
+--CodeConnectBoundary
+Content-Disposition: form-data; name="code"
+
+const soma = (a, b) => a + b
+--CodeConnectBoundary
+Content-Disposition: form-data; name="tags"
+
+React
+--CodeConnectBoundary
+Content-Disposition: form-data; name="tags"
+
+Front-end
+--CodeConnectBoundary
+Content-Disposition: form-data; name="thumbnail"; filename="post-1.png"
+Content-Type: image/png
+
+< ./wwwroot/media/seed/post-1.png
+--CodeConnectBoundary--
+
+### Publicar sem token (401 Unauthorized)
+POST {{Api_HostAddress}}/api/v1/posts
+Content-Type: multipart/form-data; boundary=CodeConnectBoundary
+
+--CodeConnectBoundary
+Content-Disposition: form-data; name="title"
+
+Sem login
+--CodeConnectBoundary--
+
+### Curtir (204 No Content, idempotente)
+PUT {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}/likes/me
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+
+### Remover curtida (204 No Content, idempotente)
+DELETE {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}/likes/me
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+
+### Curtir sem token (401 Unauthorized)
+PUT {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}/likes/me
+
+### Comentários do post, com respostas (200 OK)
+# @name comments
+GET {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}/comments?page=1&pageSize=20
+Accept: application/json
+
+### Comentar (201 Created)
+# @name newComment
+POST {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}/comments
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "body": "Que projeto bacana!"
+}
+
+### Responder um comentário (201 Created)
+POST {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}/comments
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "body": "Obrigado!",
+  "parentId": "{{newComment.response.body.$.id}}"
+}
+
+### Responder um comentário de outro post (400 Bad Request)
+POST {{Api_HostAddress}}/api/v1/posts/{{feed.response.body.$.items[0].id}}/comments
+Authorization: Bearer {{seedLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "body": "Oi",
+  "parentId": "00000000-0000-0000-0000-000000000000"
+}
+
+### Tags mais usadas (200 OK)
+GET {{Api_HostAddress}}/api/v1/tags?sort=-postCount&pageSize=10
+Accept: application/json
+
+###

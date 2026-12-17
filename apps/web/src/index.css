@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: #00090e;
+  --color-card: #171d1f;
+  --color-input: #888888;
+  --color-primary: #81fe88;
+  --color-offwhite: #e1e1e1;
+  --color-muted: #bcbcbc;
+  --color-ink: #132e35;
+  --color-danger: #f87171;
+
+  --font-sans: "Prompt", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* $editor-shadow do Figma (moldura das imagens e bloco de código). */
+  --shadow-editor: 0 16px 24px 0 rgb(0 0 0 / 0.24);
+}
+
+body {
+  @apply bg-page font-sans text-offwhite antialiased;
+}

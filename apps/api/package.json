@@ -1,0 +1,12 @@
+{
+  "name": "api",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "dotnet watch run",
+    "start": "dotnet run",
+    "build": "dotnet build",
+    "restore": "dotnet restore",
+    "clean": "dotnet clean"
+  }
+}

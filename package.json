@@ -1,0 +1,21 @@
+{
+  "name": "code-connect",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "web": "pnpm --filter web",
+    "api": "pnpm --filter api",
+    "dev": "pnpm --parallel --filter web --filter api dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api dev",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:rebuild": "docker compose up -d --build",
+    "build": "pnpm -r build",
+    "build:web": "pnpm --filter web build",
+    "build:api": "pnpm --filter api build",
+    "lint": "pnpm --filter web lint",
+    "test": "pnpm --filter web test run",
+    "test:a11y": "pnpm --filter web test:a11y"
+  }
+}

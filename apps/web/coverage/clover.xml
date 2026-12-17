@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage generated="1794924120872" clover="3.2.0">
+  <project timestamp="1794924120872" name="All files">
+    <metrics statements="44" coveredstatements="44" conditionals="46" coveredconditionals="46" methods="27" coveredmethods="27" elements="117" coveredelements="117" complexity="0" loc="44" ncloc="44" packages="15" files="15" classes="15"/>
+    <package name="atoms.Button">
+      <metrics statements="2" coveredstatements="2" conditionals="3" coveredconditionals="3" methods="1" coveredmethods="1"/>
+      <file name="Button.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\atoms\Button\Button.tsx">
+        <metrics statements="2" coveredstatements="2" conditionals="3" coveredconditionals="3" methods="1" coveredmethods="1"/>
+        <line num="10" count="3" type="stmt"/>
+        <line num="22" count="59" type="stmt"/>
+      </file>
+    </package>
+    <package name="atoms.Checkbox">
+      <metrics statements="1" coveredstatements="1" conditionals="1" coveredconditionals="1" methods="1" coveredmethods="1"/>
+      <file name="Checkbox.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\atoms\Checkbox\Checkbox.tsx">
+        <metrics statements="1" coveredstatements="1" conditionals="1" coveredconditionals="1" methods="1" coveredmethods="1"/>
+        <line num="9" count="57" type="stmt"/>
+      </file>
+    </package>
+    <package name="atoms.Divider">
+      <metrics statements="3" coveredstatements="3" conditionals="3" coveredconditionals="3" methods="1" coveredmethods="1"/>
+      <file name="Divider.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\atoms\Divider\Divider.tsx">
+        <metrics statements="3" coveredstatements="3" conditionals="3" coveredconditionals="3" methods="1" coveredmethods="1"/>
+        <line num="7" count="7" type="cond" truecount="2" falsecount="0"/>
+        <line num="8" count="1" type="stmt"/>
+        <line num="10" count="6" type="stmt"/>
+      </file>
+    </package>
+    <package name="atoms.Heading">
+      <metrics statements="3" coveredstatements="3" conditionals="4" coveredconditionals="4" methods="1" coveredmethods="1"/>
+      <file name="Heading.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\atoms\Heading\Heading.tsx">
+        <metrics statements="3" coveredstatements="3" conditionals="4" coveredconditionals="4" methods="1" coveredmethods="1"/>
+        <line num="9" count="3" type="stmt"/>
+        <line num="15" count="10" type="cond" truecount="2" falsecount="0"/>
+        <line num="16" count="10" type="stmt"/>
+      </file>
+    </package>
+    <package name="atoms.Icon">
+      <metrics statements="2" coveredstatements="2" conditionals="1" coveredconditionals="1" methods="1" coveredmethods="1"/>
+      <file name="Icon.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\atoms\Icon\Icon.tsx">
+        <metrics statements="2" coveredstatements="2" conditionals="1" coveredconditionals="1" methods="1" coveredmethods="1"/>
+        <line num="5" count="5" type="stmt"/>
+        <line num="40" count="118" type="stmt"/>
+      </file>
+    </package>
+    <package name="atoms.Input">
+      <metrics statements="1" coveredstatements="1" conditionals="6" coveredconditionals="6" methods="1" coveredmethods="1"/>
+      <file name="Input.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\atoms\Input\Input.tsx">
+        <metrics statements="1" coveredstatements="1" conditionals="6" coveredconditionals="6" methods="1" coveredmethods="1"/>
+        <line num="9" count="116" type="stmt"/>
+      </file>
+    </package>
+    <package name="atoms.Label">
+      <metrics statements="1" coveredstatements="1" conditionals="1" coveredconditionals="1" methods="1" coveredmethods="1"/>
+      <file name="Label.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\atoms\Label\Label.tsx">
+        <metrics statements="1" coveredstatements="1" conditionals="1" coveredconditionals="1" methods="1" coveredmethods="1"/>
+        <line num="6" count="114" type="stmt"/>
+      </file>
+    </package>
+    <package name="atoms.SocialButton">
+      <metrics statements="1" coveredstatements="1" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
+      <file name="SocialButton.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\atoms\SocialButton\SocialButton.tsx">
+        <metrics statements="1" coveredstatements="1" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
+        <line num="16" count="12" type="stmt"/>
+      </file>
+    </package>
+    <package name="atoms.TextLink">
+      <metrics statements="2" coveredstatements="2" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
+      <file name="TextLink.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\atoms\TextLink\TextLink.tsx">
+        <metrics statements="2" coveredstatements="2" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
+        <line num="10" count="4" type="stmt"/>
+        <line num="22" count="61" type="stmt"/>
+      </file>
+    </package>
+    <package name="molecules.AuthFooterLink">
+      <metrics statements="1" coveredstatements="1" conditionals="3" coveredconditionals="3" methods="1" coveredmethods="1"/>
+      <file name="AuthFooterLink.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\molecules\AuthFooterLink\AuthFooterLink.tsx">
+        <metrics statements="1" coveredstatements="1" conditionals="3" coveredconditionals="3" methods="1" coveredmethods="1"/>
+        <line num="14" count="4" type="stmt"/>
+      </file>
+    </package>
+    <package name="molecules.FormField">
+      <metrics statements="4" coveredstatements="4" conditionals="7" coveredconditionals="7" methods="1" coveredmethods="1"/>
+      <file name="FormField.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\molecules\FormField\FormField.tsx">
+        <metrics statements="4" coveredstatements="4" conditionals="7" coveredconditionals="7" methods="1" coveredmethods="1"/>
+        <line num="12" count="112" type="stmt"/>
+        <line num="13" count="112" type="cond" truecount="2" falsecount="0"/>
+        <line num="14" count="112" type="stmt"/>
+        <line num="16" count="112" type="stmt"/>
+      </file>
+    </package>
+    <package name="molecules.SocialLogin">
+      <metrics statements="3" coveredstatements="3" conditionals="2" coveredconditionals="2" methods="3" coveredmethods="3"/>
+      <file name="SocialLogin.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\molecules\SocialLogin\SocialLogin.tsx">
+        <metrics statements="3" coveredstatements="3" conditionals="2" coveredconditionals="2" methods="3" coveredmethods="3"/>
+        <line num="23" count="5" type="stmt"/>
+        <line num="28" count="10" type="stmt"/>
+        <line num="32" count="3" type="stmt"/>
+      </file>
+    </package>
+    <package name="organisms.LoginForm">
+      <metrics statements="15" coveredstatements="15" conditionals="7" coveredconditionals="7" methods="9" coveredmethods="9"/>
+      <file name="LoginForm.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\organisms\LoginForm\LoginForm.tsx">
+        <metrics statements="15" coveredstatements="15" conditionals="7" coveredconditionals="7" methods="9" coveredmethods="9"/>
+        <line num="23" count="5" type="stmt"/>
+        <line num="24" count="5" type="cond" truecount="2" falsecount="0"/>
+        <line num="25" count="5" type="cond" truecount="2" falsecount="0"/>
+        <line num="26" count="5" type="stmt"/>
+        <line num="30" count="54" type="stmt"/>
+        <line num="35" count="54" type="stmt"/>
+        <line num="38" count="5" type="stmt"/>
+        <line num="39" count="5" type="stmt"/>
+        <line num="40" count="5" type="stmt"/>
+        <line num="41" count="5" type="cond" truecount="2" falsecount="0"/>
+        <line num="42" count="3" type="stmt"/>
+        <line num="46" count="54" type="stmt"/>
+        <line num="55" count="26" type="stmt"/>
+        <line num="65" count="15" type="stmt"/>
+        <line num="72" count="1" type="stmt"/>
+      </file>
+    </package>
+    <package name="pages.LoginPage">
+      <metrics statements="4" coveredstatements="4" conditionals="0" coveredconditionals="0" methods="3" coveredmethods="3"/>
+      <file name="LoginPage.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\pages\LoginPage\LoginPage.tsx">
+        <metrics statements="4" coveredstatements="4" conditionals="0" coveredconditionals="0" methods="3" coveredmethods="3"/>
+        <line num="8" count="1" type="stmt"/>
+        <line num="16" count="1" type="stmt"/>
+        <line num="21" count="1" type="stmt"/>
+        <line num="24" count="2" type="stmt"/>
+      </file>
+    </package>
+    <package name="templates.AuthLayout">
+      <metrics statements="1" coveredstatements="1" conditionals="4" coveredconditionals="4" methods="1" coveredmethods="1"/>
+      <file name="AuthLayout.tsx" path="C:\Users\fernandoborel\Desktop\code-connect\apps\web\src\components\templates\AuthLayout\AuthLayout.tsx">
+        <metrics statements="1" coveredstatements="1" conditionals="4" coveredconditionals="4" methods="1" coveredmethods="1"/>
+        <line num="25" count="4" type="stmt"/>
+      </file>
+    </package>
+  </project>
+</coverage>
