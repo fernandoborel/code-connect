@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, it, vi } from 'vitest'
-import { clearToken, getPost, listComments, listPosts, listTags, setToken } from '../api'
+import { clearToken, getPost, getProfile, listComments, listPosts, listTags, setToken } from '../api'
 import { BackgroundSymbol } from '../components/atoms/BackgroundSymbol'
 import { Button } from '../components/atoms/Button'
 import { Checkbox } from '../components/atoms/Checkbox'
@@ -25,7 +25,9 @@ import { CodeBlock } from '../components/molecules/CodeBlock'
 import { CommentForm } from '../components/molecules/CommentForm'
 import { CommentItem } from '../components/molecules/CommentItem'
 import { FormField } from '../components/molecules/FormField'
+import { ImagePicker } from '../components/molecules/ImagePicker'
 import { MenuItem } from '../components/molecules/MenuItem'
+import { ProfileStats } from '../components/molecules/ProfileStats'
 import { SearchBox } from '../components/molecules/SearchBox'
 import { Tabs } from '../components/molecules/Tabs'
 import { TextareaField } from '../components/molecules/TextareaField'
@@ -36,11 +38,17 @@ import { FeedFilters } from '../components/organisms/FeedFilters'
 import { LoginForm } from '../components/organisms/LoginForm'
 import { PostCard } from '../components/organisms/PostCard'
 import { PostForm } from '../components/organisms/PostForm'
+import { ProfileForm } from '../components/organisms/ProfileForm'
+import { ProfileHeader } from '../components/organisms/ProfileHeader'
 import { RegisterForm } from '../components/organisms/RegisterForm'
+import { AboutPage } from '../components/pages/AboutPage'
 import { FeedPage } from '../components/pages/FeedPage'
 import { NewPostPage } from '../components/pages/NewPostPage'
 import { PostDetailsPage } from '../components/pages/PostDetailsPage'
-import { makeComment, makePost, makeSummary, page } from '../components/pages/testData'
+import { EditProfilePage } from '../components/pages/EditProfilePage'
+import { ProfilePage } from '../components/pages/ProfilePage'
+import { makeComment, makePost, makeProfile, makeSummary, makeUser, page } from '../components/pages/testData'
+import { SessionContext } from '../session/SessionContext'
 import { LoginPage } from '../components/pages/LoginPage'
 import { RegisterPage } from '../components/pages/RegisterPage'
 import { socialProviders } from '../components/pages/socialProviders'
@@ -55,6 +63,7 @@ vi.mock('../api', async (importOriginal) => ({
   listTags: vi.fn(),
   getPost: vi.fn(),
   listComments: vi.fn(),
+  getProfile: vi.fn(),
 }))
 
 /**
@@ -180,6 +189,24 @@ const cases: Array<[string, () => ReactElement]> = [
   ],
   ['organisms/CommentSection (anônimo)', () => <CommentSection comments={[]} authenticated={false} onSubmit={async () => {}} />],
   ['organisms/PostForm', () => <PostForm onSubmit={noop} onDiscard={noop} />],
+  [
+    'molecules/ImagePicker (com erro)',
+    () => <ImagePicker value={null} onChange={noop} error="Imagem inválida." renderPreview={() => <p>Sem imagem</p>} />,
+  ],
+  ['molecules/ProfileStats', () => <ProfileStats postsCount={3} connectionsCount={25} />],
+  ['organisms/ProfileHeader (visitante)', () => <ProfileHeader profile={makeProfile()} isOwner={false} />],
+  ['organisms/ProfileHeader (dono, sem foto)', () => <ProfileHeader profile={makeProfile({ avatarUrl: null })} isOwner />],
+  [
+    'organisms/ProfileForm',
+    () => (
+      <ProfileForm
+        initial={{ name: 'Julio', handle: 'julio', bio: null, avatarUrl: '/media/seed/avatar-julio.png' }}
+        onSubmit={noop}
+        onDiscard={noop}
+        fieldErrors={{ handle: 'Este @handle já está em uso.' }}
+      />
+    ),
+  ],
   ['organisms/AppMenu (anônimo)', () => <AppMenu authenticated={false} onLogout={noop} />],
   ['organisms/AppMenu (logado)', () => <AppMenu authenticated onLogout={noop} active="feed" />],
   [
@@ -190,6 +217,7 @@ const cases: Array<[string, () => ReactElement]> = [
       </AppLayout>
     ),
   ],
+  ['pages/AboutPage', () => <AboutPage />],
   ['pages/LoginPage', () => <LoginPage />],
   ['pages/RegisterPage', () => <RegisterPage />],
 ]
@@ -233,6 +261,32 @@ describe('Acessibilidade (WCAG 2.2 AA) — axe-core', () => {
       </MemoryRouter>,
     )
     await screen.findByText('Achei muito bom!')
+    await expectNoA11yViolations(container)
+  })
+
+  it('pages/ProfilePage não tem violações', async () => {
+    vi.mocked(getProfile).mockResolvedValue(makeProfile())
+    vi.mocked(listPosts).mockResolvedValue(page([makeSummary(), makeSummary({ id: 'p2', thumbnailUrl: null })]))
+    const { container } = render(
+      <MemoryRouter initialEntries={['/perfil/julio']}>
+        <Routes>
+          <Route path="/perfil/:handle" element={<ProfilePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findAllByRole('heading', { level: 2, name: 'Dashboard com glassmorphism' })
+    await expectNoA11yViolations(container)
+  })
+
+  it('pages/EditProfilePage (logado) não tem violações', async () => {
+    const { container } = render(
+      <SessionContext value={{ authenticated: true, user: makeUser(), refresh: noop, logout: noop }}>
+        <MemoryRouter>
+          <EditProfilePage />
+        </MemoryRouter>
+      </SessionContext>,
+    )
+    await screen.findByRole('form', { name: 'Editar perfil' })
     await expectNoA11yViolations(container)
   })
 

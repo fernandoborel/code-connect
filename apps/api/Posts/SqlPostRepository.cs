@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Posts;
 
-/// <summary>Posts, curtidas, comentários e tags no SQL Server via EF Core. Registrado como scoped.</summary>
+/// <summary>Posts, curtidas, compartilhamentos, comentários e tags no SQL Server via EF Core. Registrado como scoped.</summary>
 public sealed class SqlPostRepository(AppDbContext db, TimeProvider timeProvider) : IPostRepository
 {
     private const int UniqueIndexViolation = 2601;
@@ -33,6 +33,22 @@ public sealed class SqlPostRepository(AppDbContext db, TimeProvider timeProvider
             posts = posts.Where(p => p.Tags.Any(t => t.NormalizedName == tag));
         }
 
+        // Abas do perfil: posts do autor, curtidos ou compartilhados por um usuário.
+        if (search.AuthorId is { } authorId)
+        {
+            posts = posts.Where(p => p.AuthorId == authorId);
+        }
+
+        if (search.LikedBy is { } likedBy)
+        {
+            posts = posts.Where(p => db.PostLikes.Any(l => l.PostId == p.Id && l.UserId == likedBy));
+        }
+
+        if (search.SharedBy is { } sharedBy)
+        {
+            posts = posts.Where(p => db.PostShares.Any(s => s.PostId == p.Id && s.UserId == sharedBy));
+        }
+
         var totalCount = await posts.CountAsync(cancellationToken);
 
         var ordered = search.Popular
@@ -49,10 +65,12 @@ public sealed class SqlPostRepository(AppDbContext db, TimeProvider timeProvider
                 p.Description,
                 p.ThumbnailUrl,
                 p.Tags.OrderBy(t => t.Name).Select(t => t.Name).ToList(),
-                AuthorResponse.From(p.Author!.Id, p.Author.Name),
+                new AuthorResponse(p.Author!.Id, p.Author.Name, p.Author.Handle, p.Author.AvatarUrl),
                 p.LikesCount,
                 p.CommentsCount,
+                p.SharesCount,
                 currentUserId != null && db.PostLikes.Any(l => l.PostId == p.Id && l.UserId == currentUserId),
+                currentUserId != null && db.PostShares.Any(s => s.PostId == p.Id && s.UserId == currentUserId),
                 p.CreatedAt))
             .ToListAsync(cancellationToken);
 
@@ -70,10 +88,12 @@ public sealed class SqlPostRepository(AppDbContext db, TimeProvider timeProvider
                 p.Code,
                 p.ThumbnailUrl,
                 p.Tags.OrderBy(t => t.Name).Select(t => t.Name).ToList(),
-                AuthorResponse.From(p.Author!.Id, p.Author.Name),
+                new AuthorResponse(p.Author!.Id, p.Author.Name, p.Author.Handle, p.Author.AvatarUrl),
                 p.LikesCount,
                 p.CommentsCount,
+                p.SharesCount,
                 currentUserId != null && db.PostLikes.Any(l => l.PostId == p.Id && l.UserId == currentUserId),
+                currentUserId != null && db.PostShares.Any(s => s.PostId == p.Id && s.UserId == currentUserId),
                 p.CreatedAt))
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -152,6 +172,57 @@ public sealed class SqlPostRepository(AppDbContext db, TimeProvider timeProvider
             await db.Posts
                 .Where(p => p.Id == postId)
                 .ExecuteUpdateAsync(set => set.SetProperty(p => p.LikesCount, p => p.LikesCount - deleted), cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> ShareAsync(Guid postId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        if (!await db.Posts.AnyAsync(p => p.Id == postId, cancellationToken))
+        {
+            return false;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var share = new PostShare { PostId = postId, UserId = userId, CreatedAt = timeProvider.GetUtcNow() };
+        db.PostShares.Add(share);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            // Já compartilhado: PUT é idempotente.
+            db.Entry(share).State = EntityState.Detached;
+            await transaction.RollbackAsync(cancellationToken);
+            return true;
+        }
+
+        await db.Posts
+            .Where(p => p.Id == postId)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.SharesCount, p => p.SharesCount + 1), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> UnshareAsync(Guid postId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        if (!await db.Posts.AnyAsync(p => p.Id == postId, cancellationToken))
+        {
+            return false;
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var deleted = await db.PostShares
+            .Where(s => s.PostId == postId && s.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+        if (deleted > 0)
+        {
+            await db.Posts
+                .Where(p => p.Id == postId)
+                .ExecuteUpdateAsync(set => set.SetProperty(p => p.SharesCount, p => p.SharesCount - deleted), cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -248,7 +319,7 @@ public sealed class SqlPostRepository(AppDbContext db, TimeProvider timeProvider
             c.Id,
             c.ParentId,
             c.Body,
-            AuthorResponse.From(c.Author!.Id, c.Author.Name),
+            new AuthorResponse(c.Author!.Id, c.Author.Name, c.Author.Handle, c.Author.AvatarUrl),
             c.CreatedAt,
             c.Replies
                 .OrderBy(r => r.CreatedAt)
@@ -257,7 +328,7 @@ public sealed class SqlPostRepository(AppDbContext db, TimeProvider timeProvider
                     r.Id,
                     r.ParentId,
                     r.Body,
-                    AuthorResponse.From(r.Author!.Id, r.Author.Name),
+                    new AuthorResponse(r.Author!.Id, r.Author.Name, r.Author.Handle, r.Author.AvatarUrl),
                     r.CreatedAt,
                     new List<CommentResponse>()))
                 .ToList()));

@@ -3,7 +3,7 @@ import { Logo } from '../../atoms/Logo'
 import { TextLink } from '../../atoms/TextLink'
 import { MenuItem } from '../../molecules/MenuItem'
 
-export type AppMenuItem = 'feed' | 'publicar'
+export type AppMenuItem = 'feed' | 'publicar' | 'perfil' | 'sobre'
 
 export interface AppMenuProps {
   /** Alterna o último item entre "Login" e "Sair". */
@@ -50,10 +50,10 @@ export function AppMenu({ authenticated, onLogout, active, className = '' }: App
               <MenuItem icon="feed" label="Feed" to="/" active={active === 'feed'} />
             </li>
             <li>
-              <MenuItem icon="account" label="Perfil" disabled />
+              <MenuItem icon="account" label="Perfil" to="/perfil" active={active === 'perfil'} />
             </li>
             <li>
-              <MenuItem icon="info" label="Sobre nós" disabled />
+              <MenuItem icon="info" label="Sobre nós" to="/sobre" active={active === 'sobre'} />
             </li>
             <li>
               {authenticated ? (

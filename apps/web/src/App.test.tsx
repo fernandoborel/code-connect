@@ -3,18 +3,27 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { clearToken, getCurrentUser, getToken, listPosts, listTags, login, setToken } from './api'
+import { clearToken, getCurrentUser, getProfile, getToken, listPosts, listTags, login, setToken } from './api'
 import { SessionProvider } from './session'
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   getCurrentUser: vi.fn(),
+  getProfile: vi.fn(),
   listPosts: vi.fn(),
   listTags: vi.fn(),
   login: vi.fn(),
 }))
 
-const ana = { id: '1', name: 'Ana', email: 'ana@email.com', createdAt: '2026-01-01T00:00:00Z' }
+const ana = {
+  id: '1',
+  name: 'Ana',
+  email: 'ana@email.com',
+  handle: 'ana',
+  bio: null,
+  avatarUrl: null,
+  createdAt: '2026-01-01T00:00:00Z',
+}
 
 function renderAt(path: string) {
   return render(
@@ -46,6 +55,12 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login')
   })
 
+  it('renders the public "Sobre nós" page at /sobre, marked in the menu', () => {
+    renderAt('/sobre')
+    expect(screen.getByRole('heading', { level: 1, name: 'Bem-Vindo ao CodeConnect!' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sobre nós' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it('renders the login page at /login', () => {
     renderAt('/login')
     expect(screen.getByRole('heading', { level: 1, name: 'Login' })).toBeInTheDocument()
@@ -54,6 +69,45 @@ describe('App', () => {
   it('renders the register page at /cadastro', () => {
     renderAt('/cadastro')
     expect(screen.getByRole('heading', { level: 1, name: 'Cadastro' })).toBeInTheDocument()
+  })
+
+  it('opens a public profile at /perfil/:handle', async () => {
+    vi.mocked(getProfile).mockResolvedValue({
+      id: '2',
+      name: 'Marcia',
+      handle: 'marcia',
+      bio: null,
+      avatarUrl: null,
+      postsCount: 0,
+      connectionsCount: 0,
+      createdAt: '2026-01-01T00:00:00Z',
+    })
+    renderAt('/perfil/marcia')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Marcia' })).toBeInTheDocument()
+    expect(getProfile).toHaveBeenCalledWith('marcia')
+  })
+
+  it('sends /perfil to the profile of the logged user', async () => {
+    setToken('jwt', false)
+    vi.mocked(getProfile).mockResolvedValue({
+      id: '1',
+      name: 'Ana',
+      handle: 'ana',
+      bio: null,
+      avatarUrl: null,
+      postsCount: 0,
+      connectionsCount: 0,
+      createdAt: '2026-01-01T00:00:00Z',
+    })
+    renderAt('/perfil')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ana' })).toBeInTheDocument()
+    expect(getProfile).toHaveBeenCalledWith('ana')
+    expect(screen.getByRole('link', { name: 'Editar perfil' })).toBeInTheDocument()
+  })
+
+  it('sends /perfil/editar to the login without a session', () => {
+    renderAt('/perfil/editar')
+    expect(screen.getByRole('heading', { level: 1, name: 'Login' })).toBeInTheDocument()
   })
 
   it('redirects unknown routes to the feed', () => {

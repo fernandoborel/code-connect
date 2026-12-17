@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Uploads gravados em tempo de execução não são parte do projeto (nem do `dotnet watch`). -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);wwwroot\media\uploads\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,6 +17,13 @@
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
+  </ItemGroup>
+
+  <!-- Uploads gravados em tempo de execução não são código: o `dotnet watch` não deve reagir a eles
+       (um arquivo novo ali derrubava o watch ao tentar aplicar Hot Reload). -->
+  <ItemGroup>
+    <Content Update="wwwroot\media\uploads\**" Watch="false" />
+    <Watch Remove="wwwroot\media\uploads\**" />
   </ItemGroup>
 
 </Project>

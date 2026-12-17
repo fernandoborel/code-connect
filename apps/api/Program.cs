@@ -114,6 +114,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapUsersEndpoints();
+app.MapProfilesEndpoints();
 app.MapAuthEndpoints();
 app.MapPostsEndpoints();
 app.MapTagsEndpoints();

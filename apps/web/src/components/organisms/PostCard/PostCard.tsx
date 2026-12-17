@@ -10,9 +10,11 @@ export interface PostCardPost {
   description: string
   thumbnailUrl: string | null
   tags: string[]
-  author: { name: string; handle: string }
+  author: { name: string; handle: string; avatarUrl?: string | null }
   likesCount: number
   commentsCount: number
+  /** Opcional: sem ele, o compartilhar aparece sem contador. */
+  sharesCount?: number
   likedByMe: boolean
 }
 
@@ -105,7 +107,7 @@ export function PostCard({
                 state={{ from: `${location.pathname}${location.search}` }}
               />
             )}
-            <ActionCounter icon="share" label="Compartilhar" onClick={onShare} />
+            <ActionCounter icon="share" label="Compartilhar" count={post.sharesCount} onClick={onShare} />
             {onCommentsClick ? (
               <ActionCounter icon="chat" label="Comentários" count={post.commentsCount} onClick={onCommentsClick} />
             ) : (
@@ -117,7 +119,7 @@ export function PostCard({
               />
             )}
           </div>
-          <AuthorBadge name={post.author.name} handle={post.author.handle} />
+          <AuthorBadge name={post.author.name} handle={post.author.handle} avatarUrl={post.author.avatarUrl} />
         </div>
       </div>
     </article>

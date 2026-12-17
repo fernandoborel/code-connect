@@ -81,6 +81,9 @@ namespace Api.Data.Migrations
                     b.Property<int>("LikesCount")
                         .HasColumnType("int");
 
+                    b.Property<int>("SharesCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("ThumbnailUrl")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -93,9 +96,9 @@ namespace Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("PK_Posts");
 
-                    b.HasIndex("AuthorId");
-
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("AuthorId", "CreatedAt");
 
                     b.HasIndex("LikesCount", "CreatedAt");
 
@@ -115,9 +118,27 @@ namespace Api.Data.Migrations
 
                     b.HasKey("PostId", "UserId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("PostLikes", (string)null);
+                });
+
+            modelBuilder.Entity("Api.Posts.PostShare", b =>
+                {
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("PostId", "UserId");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("PostShares", (string)null);
                 });
 
             modelBuilder.Entity("Api.Posts.Tag", b =>
@@ -148,6 +169,14 @@ namespace Api.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -155,6 +184,11 @@ namespace Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Handle")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -171,6 +205,10 @@ namespace Api.Data.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Handle")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Users_Handle");
 
                     b.HasIndex("NormalizedEmail")
                         .IsUnique();
@@ -227,6 +265,21 @@ namespace Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Api.Posts.PostLike", b =>
+                {
+                    b.HasOne("Api.Posts.Post", null)
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Api.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Api.Posts.PostShare", b =>
                 {
                     b.HasOne("Api.Posts.Post", null)
                         .WithMany()

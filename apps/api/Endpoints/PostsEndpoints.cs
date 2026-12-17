@@ -22,7 +22,8 @@ public static class PostsEndpoints
             .WithSummary("Lista os posts do feed")
             .WithDescription(
                 "Público. Busca full-text (q), filtro por tags, ordenação (-createdAt | -likes) e paginação. " +
-                "Com token, likedByMe indica se o usuário curtiu cada post.")
+                "authorId, likedBy e sharedBy filtram pelas abas do perfil. " +
+                "Com token, likedByMe/sharedByMe indicam se o usuário curtiu/compartilhou cada post.")
             .ProducesValidationProblem();
 
         group.MapGet("/{postId:guid}", GetPost)
@@ -49,6 +50,18 @@ public static class PostsEndpoints
         group.MapDelete("/{postId:guid}/likes/me", UnlikePost)
             .WithName("UnlikePost")
             .WithSummary("Remove a curtida do post (idempotente)")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        group.MapPut("/{postId:guid}/shares/me", SharePost)
+            .WithName("SharePost")
+            .WithSummary("Registra que o usuário compartilhou o post (idempotente)")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        group.MapDelete("/{postId:guid}/shares/me", UnsharePost)
+            .WithName("UnsharePost")
+            .WithSummary("Remove o compartilhamento do post (idempotente)")
             .RequireAuthorization()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
@@ -89,7 +102,10 @@ public static class PostsEndpoints
             Popular: query.Sort == PostListQuery.SortPopular,
             Page: query.Page ?? 1,
             PageSize: query.PageSize ?? DefaultPageSize,
-            CurrentUserId: principal.GetUserId());
+            CurrentUserId: principal.GetUserId(),
+            AuthorId: query.AuthorId,
+            LikedBy: query.LikedBy,
+            SharedBy: query.SharedBy);
 
         return posts.SearchAsync(search, cancellationToken);
     }
@@ -198,6 +214,38 @@ public static class PostsEndpoints
         }
 
         return await posts.UnlikeAsync(postId, userId, cancellationToken)
+            ? TypedResults.NoContent()
+            : TypedResults.NotFound(PostNotFound());
+    }
+
+    private static async Task<Results<NoContent, NotFound<ProblemDetails>, UnauthorizedHttpResult>> SharePost(
+        Guid postId,
+        ClaimsPrincipal principal,
+        IPostRepository posts,
+        CancellationToken cancellationToken)
+    {
+        if (principal.GetUserId() is not { } userId)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        return await posts.ShareAsync(postId, userId, cancellationToken)
+            ? TypedResults.NoContent()
+            : TypedResults.NotFound(PostNotFound());
+    }
+
+    private static async Task<Results<NoContent, NotFound<ProblemDetails>, UnauthorizedHttpResult>> UnsharePost(
+        Guid postId,
+        ClaimsPrincipal principal,
+        IPostRepository posts,
+        CancellationToken cancellationToken)
+    {
+        if (principal.GetUserId() is not { } userId)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        return await posts.UnshareAsync(postId, userId, cancellationToken)
             ? TypedResults.NoContent()
             : TypedResults.NotFound(PostNotFound());
     }

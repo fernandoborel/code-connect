@@ -14,6 +14,7 @@ vi.mock('../../../api', async (importOriginal) => ({
   createComment: vi.fn(),
   likePost: vi.fn(),
   unlikePost: vi.fn(),
+  sharePost: vi.fn(),
 }))
 
 function LocationProbe() {
@@ -38,7 +39,7 @@ function renderDetails(path = '/posts/p1') {
 
 const thread = makeComment({
   id: 'c1',
-  replies: [makeComment({ id: 'c2', parentId: 'c1', body: 'Concordo!', author: { id: 'u3', name: 'Gabriel', handle: 'gabriel' } })],
+  replies: [makeComment({ id: 'c2', parentId: 'c1', body: 'Concordo!', author: { id: 'u3', name: 'Gabriel', handle: 'gabriel', avatarUrl: null } })],
 })
 
 describe('PostDetailsPage', () => {

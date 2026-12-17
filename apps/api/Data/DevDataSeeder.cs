@@ -7,7 +7,8 @@ namespace Api.Data;
 
 /// <summary>
 /// Popula o banco de desenvolvimento com usuários, posts, tags, curtidas e comentários de exemplo.
-/// Roda na subida só em Development com <c>Seed:Enabled = true</c> e é idempotente: não faz nada se já houver posts.
+/// Roda na subida só em Development com <c>Seed:Enabled = true</c> e é idempotente: posts, curtidas e comentários
+/// só são criados se ainda não houver posts; perfis (bio/foto) e compartilhamentos são completados em bancos já populados.
 /// Todos os usuários do seed usam a senha <see cref="Password"/>.
 /// </summary>
 public sealed class DevDataSeeder(
@@ -18,14 +19,22 @@ public sealed class DevDataSeeder(
 {
     public const string Password = "segredo123";
 
-    private static readonly (string Name, string Email)[] SeedUsers =
+    private static readonly (string Name, string Email, string Handle, string Bio, string? AvatarUrl)[] SeedUsers =
     [
-        ("Julio", "julio@codeconnect.dev"),
-        ("Marcia", "marcia@codeconnect.dev"),
-        ("Gabriel Luz", "gabriel.luz@codeconnect.dev"),
-        ("Marcela Lins", "marcela.lins@codeconnect.dev"),
-        ("Ana Souza", "ana.souza@codeconnect.dev"),
-        ("Rafael Costa", "rafael.costa@codeconnect.dev"),
+        ("Julio", "julio@codeconnect.dev", "julio",
+            "Dev front-end há 8 anos, apaixonado por interfaces acessíveis e por compartilhar o que aprendo. " +
+            "Aqui você encontra meus experimentos com React, CSS e design systems.",
+            "/media/seed/avatar-julio.png"),
+        ("Marcia", "marcia@codeconnect.dev", "marcia",
+            "Designer de produto que aprendeu a programar. Gosto de protótipos rápidos e de cores ousadas.", null),
+        ("Gabriel Luz", "gabriel.luz@codeconnect.dev", "gabriel_luz",
+            "Back-end em .NET e SQL Server. Sempre de olho em performance e em boas APIs REST.", null),
+        ("Marcela Lins", "marcela.lins@codeconnect.dev", "marcela.lins",
+            "Estudante de desenvolvimento web, aprendendo em público um projeto por vez.", null),
+        ("Ana Souza", "ana.souza@codeconnect.dev", "ana.souza",
+            "Especialista em acessibilidade digital: leitores de tela, teclado e contraste.", null),
+        ("Rafael Costa", "rafael.costa@codeconnect.dev", "rafael.costa",
+            "Full-stack e entusiasta de testes automatizados.", null),
     ];
 
     private static readonly string[] Thumbnails =
@@ -139,13 +148,16 @@ public sealed class DevDataSeeder(
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
+        var now = timeProvider.GetUtcNow();
         if (await db.Posts.AnyAsync(cancellationToken))
         {
+            // Bancos criados antes do perfil: completa bio, foto e compartilhamentos.
+            await EnsureProfilesAsync(cancellationToken);
+            await EnsureSharesAsync(cancellationToken);
             return;
         }
 
         var random = new Random(2026);
-        var now = timeProvider.GetUtcNow();
 
         var users = await EnsureUsersAsync(now, cancellationToken);
 
@@ -203,6 +215,7 @@ public sealed class DevDataSeeder(
         db.PostLikes.AddRange(likes);
         db.Comments.AddRange(comments);
         await db.SaveChangesAsync(cancellationToken);
+        await EnsureSharesAsync(cancellationToken);
 
         logger.LogInformation(
             "Seed de desenvolvimento: {Users} usuários (senha {Password}), {Posts} posts, {Comments} comentários.",
@@ -215,7 +228,7 @@ public sealed class DevDataSeeder(
         var existing = await db.Users.Where(u => emails.Contains(u.NormalizedEmail)).ToListAsync(cancellationToken);
 
         var users = new List<User>();
-        foreach (var (name, email) in SeedUsers)
+        foreach (var (name, email, handle, bio, avatarUrl) in SeedUsers)
         {
             var user = existing.FirstOrDefault(u => u.NormalizedEmail == User.NormalizeEmail(email));
             if (user is null)
@@ -226,6 +239,9 @@ public sealed class DevDataSeeder(
                     Name = name,
                     Email = email,
                     NormalizedEmail = User.NormalizeEmail(email),
+                    Handle = handle,
+                    Bio = bio,
+                    AvatarUrl = avatarUrl,
                     CreatedAt = now.AddDays(-30),
                 };
                 user.PasswordHash = passwordHasher.HashPassword(user, Password);
@@ -236,6 +252,55 @@ public sealed class DevDataSeeder(
         }
 
         return users;
+    }
+
+    /// <summary>Preenche bio e foto dos usuários do seed que ainda não têm bio (o handle vem da migration).</summary>
+    private async Task EnsureProfilesAsync(CancellationToken cancellationToken)
+    {
+        var emails = SeedUsers.Select(u => User.NormalizeEmail(u.Email)).ToArray();
+        var users = await db.Users
+            .Where(u => emails.Contains(u.NormalizedEmail) && u.Bio == null)
+            .ToListAsync(cancellationToken);
+        foreach (var user in users)
+        {
+            var seed = SeedUsers.First(s => User.NormalizeEmail(s.Email) == user.NormalizedEmail);
+            user.Bio = seed.Bio;
+            user.AvatarUrl ??= seed.AvatarUrl;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Compartilhamentos de exemplo (aba "Compartilhados" do perfil), só se a tabela estiver vazia.</summary>
+    private async Task EnsureSharesAsync(CancellationToken cancellationToken)
+    {
+        if (await db.PostShares.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var random = new Random(2027);
+        var userIds = await db.Users.OrderBy(u => u.CreatedAt).ThenBy(u => u.Id).Select(u => u.Id).ToListAsync(cancellationToken);
+        var posts = await db.Posts.OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).ToListAsync(cancellationToken);
+        var shares = new List<PostShare>();
+        foreach (var post in posts)
+        {
+            var sharers = userIds
+                .Where(id => id != post.AuthorId)
+                .OrderBy(_ => random.Next())
+                .Take(random.Next(0, 4))
+                .ToList();
+            shares.AddRange(sharers.Select(id => new PostShare
+            {
+                PostId = post.Id,
+                UserId = id,
+                CreatedAt = post.CreatedAt.AddMinutes(random.Next(60, 900)),
+            }));
+            post.SharesCount = sharers.Count;
+        }
+
+        db.PostShares.AddRange(shares);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private static List<Comment> BuildComments(Post post, List<User> users, Random random)

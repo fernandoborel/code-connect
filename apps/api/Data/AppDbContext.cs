@@ -10,6 +10,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<PostLike> PostLikes => Set<PostLike>();
+    public DbSet<PostShare> PostShares => Set<PostShare>();
     public DbSet<Comment> Comments => Set<Comment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -19,12 +20,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             user.ToTable("Users");
             user.HasKey(u => u.Id);
             user.Property(u => u.Id).ValueGeneratedNever();
-            user.Property(u => u.Name).HasMaxLength(100).IsRequired();
+            user.Property(u => u.Name).HasMaxLength(User.NameMaxLength).IsRequired();
             user.Property(u => u.Email).HasMaxLength(256).IsRequired();
             user.Property(u => u.NormalizedEmail).HasMaxLength(256).IsRequired();
+            user.Property(u => u.Handle).HasMaxLength(UserHandle.MaxLength).IsRequired();
+            user.Property(u => u.Bio).HasMaxLength(User.BioMaxLength);
+            user.Property(u => u.AvatarUrl).HasMaxLength(User.AvatarUrlMaxLength);
             user.Property(u => u.PasswordHash).IsRequired();
             user.Property(u => u.CreatedAt).IsRequired();
             user.HasIndex(u => u.NormalizedEmail).IsUnique();
+            // O nome do índice é usado por SqlUserRepository para distinguir conflito de handle e de email.
+            user.HasIndex(u => u.Handle).IsUnique().HasDatabaseName("IX_Users_Handle");
         });
 
         modelBuilder.Entity<Post>(post =>
@@ -54,6 +60,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
             post.HasIndex(p => p.CreatedAt);
             post.HasIndex(p => new { p.LikesCount, p.CreatedAt });
+            // Aba "Meus projetos" do perfil.
+            post.HasIndex(p => new { p.AuthorId, p.CreatedAt });
         });
 
         modelBuilder.Entity<Tag>(tag =>
@@ -72,6 +80,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             like.HasKey(l => new { l.PostId, l.UserId });
             like.HasOne<Post>().WithMany().HasForeignKey(l => l.PostId).OnDelete(DeleteBehavior.Cascade);
             like.HasOne<User>().WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Restrict);
+            // Aba "Aprovados" do perfil.
+            like.HasIndex(l => new { l.UserId, l.CreatedAt });
+        });
+
+        modelBuilder.Entity<PostShare>(share =>
+        {
+            share.ToTable("PostShares");
+            share.HasKey(s => new { s.PostId, s.UserId });
+            share.HasOne<Post>().WithMany().HasForeignKey(s => s.PostId).OnDelete(DeleteBehavior.Cascade);
+            share.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Restrict);
+            // Aba "Compartilhados" do perfil.
+            share.HasIndex(s => new { s.UserId, s.CreatedAt });
         });
 
         modelBuilder.Entity<Comment>(comment =>

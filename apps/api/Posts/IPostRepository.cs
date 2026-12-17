@@ -8,7 +8,10 @@ public sealed record PostSearch(
     bool Popular,
     int Page,
     int PageSize,
-    Guid? CurrentUserId);
+    Guid? CurrentUserId,
+    Guid? AuthorId = null,
+    Guid? LikedBy = null,
+    Guid? SharedBy = null);
 
 public sealed record NewPost(
     Guid AuthorId,
@@ -40,6 +43,12 @@ public interface IPostRepository
 
     /// <summary>Remove a curtida (idempotente). Retorna <c>false</c> se o post não existe.</summary>
     Task<bool> UnlikeAsync(Guid postId, Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Registra o compartilhamento (idempotente). Retorna <c>false</c> se o post não existe.</summary>
+    Task<bool> ShareAsync(Guid postId, Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Remove o compartilhamento (idempotente). Retorna <c>false</c> se o post não existe.</summary>
+    Task<bool> UnshareAsync(Guid postId, Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>Comentários raiz paginados, com as respostas. <c>null</c> se o post não existe.</summary>
     Task<PagedResponse<CommentResponse>?> ListCommentsAsync(

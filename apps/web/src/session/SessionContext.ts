@@ -6,7 +6,7 @@ export interface Session {
   authenticated: boolean
   /** Usuário logado, quando já carregado de `GET /users/me`. */
   user: UserResponse | null
-  /** Relê o token salvo (ex.: depois do login ou de um 401). */
+  /** Relê o token salvo e recarrega o usuário (ex.: depois do login, de um 401 ou de editar o perfil). */
   refresh: () => void
   /** Apaga o token e encerra a sessão. */
   logout: () => void
